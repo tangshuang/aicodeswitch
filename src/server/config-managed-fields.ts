@@ -36,10 +36,9 @@ export const CODEX_CONFIG_MANAGED_FIELDS: ManagedFieldPath[] = [
   { path: ['model_provider'] },
   { path: ['model'] },
   { path: ['model_reasoning_effort'] },
-  { path: ['disable_response_storage'] },
-  { path: ['preferred_auth_method'] },
-  { path: ['requires_openai_auth'] },
-  { path: ['enableRouteSelection'] },
+  // 注：旧版曾托管的顶层 disable_response_storage / preferred_auth_method /
+  // requires_openai_auth / enableRouteSelection 已被新版 Codex 移除，
+  // 不再写入；requires_openai_auth 移入下方 provider 段内（段整体托管）。
   { path: ['model_providers', 'aicodeswitch'], isSection: true },
   { path: ['mcp_servers'], isSection: true, optional: true },
   { path: ['features'], isSection: true, optional: true },

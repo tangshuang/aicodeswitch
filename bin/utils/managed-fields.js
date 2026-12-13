@@ -39,10 +39,8 @@ const CODEX_CONFIG_MANAGED_FIELDS = [
   'model_provider',
   'model',
   'model_reasoning_effort',
-  'disable_response_storage',
-  'preferred_auth_method',
-  'requires_openai_auth',
-  'enableRouteSelection',
+  // 旧版曾托管的 disable_response_storage / preferred_auth_method /
+  // requires_openai_auth / enableRouteSelection 已被新版 Codex 移除，不再托管
   'model_providers.aicodeswitch',
   'mcp_servers',
   'features',

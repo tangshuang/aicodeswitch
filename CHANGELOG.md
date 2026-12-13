@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-12: 修复新版 Codex（0.142+）启动报 8 项 "unrecognized configuration settings"
+
+### 修复
+- 背景：新版 Codex（实测 0.142）启动时警告并忽略 8 个配置键：顶层 `disable_response_storage` / `preferred_auth_method` / `requires_openai_auth` / `enableRouteSelection`（已从 Codex 配置体系移除）、`model_providers.<id>.stream_retry_backoff`（从来不是合法键）、以及 3 个 `mcp_servers.<id>.headers`（静态请求头键名已改为 `http_headers`）——全部为本代理历史写入。其中 `headers` 被忽略还导致 GLM 等 HTTP MCP 以无鉴权方式连接（bigmodel 端点实测返回 1001/401）。
+- 修复：`writeCodexConfig` 不再写上述废弃键；`requires_openai_auth = true` 移入 `[model_providers.aicodeswitch]` 段内（唯一合法位置，恢复「Codex 以 auth.json 的 API Key 作 Bearer 访问本代理」的设计语义）；`writeMCPConfig` 的 Codex http/sse 分支改写 `http_headers`；新增 `stripDeprecatedCodexKeys`（config-merge.ts），写入与恢复链路解析现场后统一清除残留废弃键（写入即自愈存量文件，服务启动的 `allowOverwriteRefresh` 刷新必经此路径）；`config-managed-fields.ts` 与 CLI 侧 `bin/utils/managed-fields.js` 同步移除 4 个顶层托管键。
+- 验证：`scripts/verify-codex-toml-heal.ts` 新增 1d/1e 断言（废弃键清除 + `requires_openai_auth` 落位 provider 段），上游与客户端移植副本两套模块共 26 项断言全过。
+- 客户端移植副本 `client/src/switch/server/`（config-merge.ts / main.ts / config-managed-fields.ts）同步本修复（无新增定制点）。
+
 ## 2026-10-03: 修复 GPT-5.6 等新模型拒绝 role:'system' 导致上游 400
 
 ### 修复

@@ -220,6 +220,37 @@ export const parseToml = (content: string): Record<string, any> => {
 };
 
 /**
+ * Codex 已移除/不存在的配置键（Codex ≥0.142 启动时以
+ * "unrecognized configuration settings" 警告并忽略）：
+ * - 顶层 disable_response_storage / preferred_auth_method /
+ *   requires_openai_auth / enableRouteSelection 已从 Codex 配置体系中移除
+ *   （requires_openai_auth 的合法位置是 [model_providers.<id>] 段内）
+ * - model_providers.<id>.stream_retry_backoff 从来不是合法键
+ * 这些键历史上由本代理作为托管字段写入，属代理遗留物而非用户自有配置，
+ * 写入/恢复前统一清除（就地修改），使任何一次写入自动修复现场文件。
+ * @param config 解析出的 Codex config.toml 对象
+ * @returns 清理后的同一对象
+ */
+export const stripDeprecatedCodexKeys = (config: Record<string, any>): Record<string, any> => {
+  if (!config || typeof config !== 'object') {
+    return config;
+  }
+  delete config.disable_response_storage;
+  delete config.preferred_auth_method;
+  delete config.requires_openai_auth;
+  delete config.enableRouteSelection;
+  if (config.model_providers && typeof config.model_providers === 'object') {
+    const providers = config.model_providers as Record<string, any>;
+    for (const provider of Object.values(providers)) {
+      if (provider && typeof provider === 'object') {
+        delete (provider as Record<string, any>).stream_retry_backoff;
+      }
+    }
+  }
+  return config;
+};
+
+/**
  * 序列化对象为 TOML 格式
  * @param obj 要序列化的对象
  * @returns TOML 字符串

@@ -522,12 +522,9 @@ aicos version            # Show current version information
   - `model_provider`
   - `model`
   - `model_reasoning_effort`
-  - `disable_response_storage`
-  - `preferred_auth_method`
-  - `requires_openai_auth`
-  - `enableRouteSelection`
-  - `[model_providers.aicodeswitch]` 整个 section
+  - `[model_providers.aicodeswitch]` 整个 section（含 `requires_openai_auth = true`——该键只认 provider 段内位置，使 Codex 以 auth.json 的 API Key 作为 Bearer 访问本代理）
   - `[mcp_servers]` 整个 section（可选）
+  - 注：旧版曾托管的顶层 `disable_response_storage` / `preferred_auth_method` / `requires_openai_auth` / `enableRouteSelection` 及 provider 段的 `stream_retry_backoff` 已被新版 Codex（≥0.142）移除，不再写入；`stripDeprecatedCodexKeys` 在写入/恢复时自动清除现场残留
 - Codex `auth.json`：
   - `OPENAI_API_KEY`
 - 保留字段：
@@ -601,7 +598,7 @@ aicos version            # Show current version information
   - For Claude Code: Writes to `~/.claude.json` under `mcpServers`
   - For Codex: Writes to `~/.codex/config.toml` under `[mcp_servers.<name>]` TOML sections
     - stdio: `command` + `args` + `[mcp_servers.name.env]`
-    - http/sse: `url` + optional `headers`
+    - http/sse: `url` + optional `http_headers`（Codex 的静态请求头键名是 `http_headers`；旧版写过的 `headers` 会被 Codex 忽略，导致 MCP 无鉴权连接失败）
   - MCPs are only written when there are active routes with enabled targets
   - MCP config is also synced on server startup for all activated tools
 
