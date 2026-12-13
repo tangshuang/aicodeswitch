@@ -55,7 +55,8 @@ import {
   parseToml,
   stringifyToml,
   mergeTomlConfig,
-  atomicWriteFile
+  atomicWriteFile,
+  stripDeprecatedCodexKeys
 } from './config-merge';
 import {
   CLAUDE_SETTINGS_MANAGED_FIELDS,
@@ -567,22 +568,27 @@ const writeCodexConfig = async (
       }
     }
 
+    // 清理旧版本写入的、已被新版 Codex 移除的配置键（写入即自愈）
+    stripDeprecatedCodexKeys(currentConfig);
+
     // 构建代理配置
+    // 注意：仅使用 Codex 当前版本认可的配置键。历史上写过的顶层
+    // disable_response_storage / preferred_auth_method / requires_openai_auth /
+    // enableRouteSelection 与 provider 段的 stream_retry_backoff 均已被新版
+    // Codex 移除（启动时警告并忽略），由 stripDeprecatedCodexKeys 负责清除现场。
+    // requires_openai_auth 的合法位置在 [model_providers.aicodeswitch] 段内，
+    // 使 Codex 以 auth.json 的 API Key 作为 Bearer 访问本代理。
     const proxyConfig: Record<string, any> = {
       model_provider: "aicodeswitch",
       model: codexDefaultModel || "gpt-5.3-codex",  // 使用配置的默认模型，否则使用默认值
       model_reasoning_effort: modelReasoningEffort,
-      disable_response_storage: true,
-      preferred_auth_method: "apikey",
-      requires_openai_auth: true,
-      enableRouteSelection: true,
       model_providers: {
         aicodeswitch: {
           name: "aicodeswitch",
           base_url: `http://${clientHost}:${port}/codex`,
           wire_api: "responses",
-          stream_max_retries: maxRetries ?? 5,
-          stream_retry_backoff: "fixed"
+          requires_openai_auth: true,
+          stream_max_retries: maxRetries ?? 5
         }
       }
     };
@@ -794,6 +800,9 @@ const restoreCodexConfig = async (): Promise<boolean> => {
           console.warn('Failed to parse current config.toml during restore, using empty object:', error);
         }
       }
+
+      // 清理旧版本代理写入的废弃键（已被新版 Codex 移除，避免恢复后残留警告）
+      stripDeprecatedCodexKeys(currentConfig);
 
       // 生成合并后的配置（备份作为基础，合并当前的非管理字段）
       const mergedConfig = mergeTomlConfig(
@@ -4458,15 +4467,16 @@ ${instruction}
           } else if (mcp.type === 'http') {
             // Codex 使用 Streamable HTTP 传输，url 字段
             mcpConfig.url = mcp.url || '';
-            // HTTP 类型可选的 headers
+            // HTTP 类型可选的静态请求头：Codex 的键名是 http_headers
+            // （旧版写过的 headers 键会被 Codex 忽略，导致 MCP 无鉴权连接失败）
             if (mcp.headers && Object.keys(mcp.headers).length > 0) {
-              mcpConfig.headers = { ...mcp.headers };
+              mcpConfig.http_headers = { ...mcp.headers };
             }
           } else if (mcp.type === 'sse') {
             // SSE 传输也使用 url 字段
             mcpConfig.url = mcp.url || '';
             if (mcp.headers && Object.keys(mcp.headers).length > 0) {
-              mcpConfig.headers = { ...mcp.headers };
+              mcpConfig.http_headers = { ...mcp.headers };
             }
           }
 
